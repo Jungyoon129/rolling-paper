@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function board() {
+      return get(/databases/$(database)/documents/board/info);
+    }
+    function isOwner() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/board/info)
+        && board().data.owner == request.auth.uid;
+    }
+    function validBoard(d) {
+      return d.keys().hasOnly(['name', 'sub', 'owner'])
+        && d.name is string && d.name.size() <= 20
+        && d.sub is string && d.sub.size() <= 80;
+    }
+
+    // 받는 사람 이름 (주인만 수정)
+    match /board/info {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && validBoard(request.resource.data);
+      allow update: if isOwner()
+        && request.resource.data.owner == resource.data.owner
+        && validBoard(request.resource.data);
+      allow delete: if false;
+    }
+
+    // 메시지: 한 사람당 한 장, 본인만 쓰고 고침. 주인은 뗄 수 있음
+    match /notes/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['text', 'from', 'frame', 'at', 'edited'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 300
+        && request.resource.data.from is string
+        && request.resource.data.from.size() <= 20
+        && request.resource.data.frame is string
+        && request.resource.data.frame.size() <= 10;
+      allow delete: if request.auth != null
+        && (request.auth.uid == uid || isOwner());
+    }
+  }
+}

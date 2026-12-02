@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>롤링페이퍼</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gowun+Dodum&family=Share+Tech+Mono&display=swap">
+<style>
+/*
+VOICE: 서랍 속 폴라로이드를 하나씩 꺼내 보는, 조용하고 따뜻한 밤
+IDEA: 필름 한 롤 — 위에는 이름이 찍힌 필름 스트립, 아래는 메시지가 담긴 폴라로이드들
+PICTURE: 흰 테두리 폴라로이드, 빛바랜 필름 색 사진칸 속 손글씨, 주황색 날짜 스탬프, 필름 그레인
+COLOUR and TYPE: 필름 블랙 바탕 + 폴라로이드 화이트 + 사진칸 필름톤 + 날짜 주황 / 부산단디손글씨, Gowun Dodum, Share Tech Mono(날짜)
+LAYOUT: 전체 폭 필름 스트립 헤더, 아래 폴라로이드 격자, 하단 고정 셔터 버튼
+*/
+@font-face{font-family:Dandi;src:url(dandi.woff) format('woff');font-display:swap}
+:root{color-scheme:dark;--bg:#161514;--bg2:#211f1d;--ink:#f1ece4;--soft:#a39d94;--frame:#f6f3ee;--photoInk:#221d19;--date:#ff8a3d;--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,var(--bg2),var(--bg) 70%);color:var(--ink);font:16px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body::after{content:"";position:fixed;inset:0;background:var(--grain);opacity:.18;pointer-events:none;mix-blend-mode:overlay;z-index:30}
+
+/* film strip header */
+.strip{margin:clamp(24px,4vw,48px) 0 10px;background:#0b0a09;padding:26px 0;position:relative;transform:rotate(-1.5deg);box-shadow:0 20px 40px #0008}
+.strip::before,.strip::after{content:"";position:absolute;left:0;right:0;height:12px;background:repeating-linear-gradient(90deg,transparent 0 10px,#e9dfcf 10px 24px,transparent 24px 34px);opacity:.9;border-radius:2px}
+.strip::before{top:7px}.strip::after{bottom:7px}
+.frames{display:flex;justify-content:center;gap:10px;padding:0 10px}
+.cell{flex:0 0 auto;width:clamp(60px,10vw,120px);aspect-ratio:3/2;border-radius:3px;background:linear-gradient(140deg,#3a2c22,#5a3b2a 50%,#2a2420);opacity:.55}
+.cell.main{flex:0 1 auto;width:auto;min-width:min(78vw,420px);aspect-ratio:auto;opacity:1;background:linear-gradient(135deg,#ffb36b,#e0714f 45%,#7b3b48);display:grid;place-items:center;padding:18px 28px;position:relative;overflow:hidden}
+.cell.main::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,#fff6 0,transparent 35%),radial-gradient(ellipse at center,transparent 50%,#0006);pointer-events:none}
+.to{font:15px "Share Tech Mono",monospace;letter-spacing:.12em;color:#fff3e6c0;display:block;text-align:center}
+.nm{font:clamp(40px,8vw,64px)/1.05 Dandi,"Nanum Pen Script",cursive;color:#fffaf2;text-shadow:0 2px 12px #0004;text-align:center;display:block;text-wrap:balance}
+#editTitle.can{cursor:pointer;border-radius:8px;padding:4px 10px;transition:background .2s}#editTitle.can:hover,#editTitle.can:focus-visible{background:#ffffff1f}.nm.empty{color:#fff3e6;text-shadow:0 2px 14px #5a1e1e88}
+.edge{font:12px "Share Tech Mono",monospace;color:#e9b96e;letter-spacing:.2em;position:absolute;bottom:22px;left:14px;opacity:.75}
+@media(max-width:600px){.edge{display:none}.cell:not(.main){display:none}.cell.main{min-width:0;width:88vw}}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px) 130px}
+.sub{margin:28px 0 6px;color:var(--soft);text-align:center;text-wrap:balance}
+.owner{display:flex;justify-content:center;margin-top:8px}.owner[hidden],.banner[hidden],.sub[hidden]{display:none}
+.chip{background:transparent;border:1px solid #ffffff40;color:var(--ink);border-radius:999px;font:14px "Gowun Dodum";padding:6px 16px;cursor:pointer;min-height:38px}
+.banner{max-width:600px;margin:18px auto 0;border:1px solid #ffffff22;border-radius:10px;padding:10px 14px;font-size:14px;color:var(--soft);text-align:center}
+.count{font:13px "Share Tech Mono",monospace;letter-spacing:.12em;color:var(--soft);text-align:center;margin:30px 0 26px}
+
+/* polaroids */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:28px 22px;align-items:start}
+.pol{background:var(--frame);padding:9px 9px 0;border-radius:2px;transform:rotate(var(--r));box-shadow:0 1px 0 #fff inset,0 14px 28px -10px #000c,0 2px 4px #0006;transition:transform .3s;position:relative}
+.pol:hover{transform:rotate(0) translateY(-4px)}
+.photo{position:relative;aspect-ratio:1/1;min-height:fit-content;padding:14px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--photoInk)}
+.photo::before{content:"";position:absolute;inset:0;background:var(--grain);opacity:.35;mix-blend-mode:multiply;pointer-events:none}
+.photo::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 40px #0000004d;pointer-events:none}
+.msg{position:relative;z-index:1;margin:0;font:15px/1.5 Dandi,"Nanum Pen Script",cursive;text-align:center;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty}
+.date{position:absolute;right:12px;bottom:9px;z-index:1;font:13px "Share Tech Mono",monospace;color:var(--date);letter-spacing:.06em;text-shadow:0 0 1px #6b2400,0 0 6px #ff6a0066;font-weight:700}
+.cap{min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px 10px}
+.from{font:16px/1.2 Dandi,"Nanum Pen Script",cursive;color:#2b2622}
+.from.anon{color:#9a938a}
+.mine{font:11px "Gowun Dodum";color:#8b847b;white-space:nowrap}
+.tools{display:flex;gap:6px;padding:0 4px 12px;justify-content:flex-end}
+.tools button{font:13px "Gowun Dodum";background:transparent;border:1px solid #cfc8bd;border-radius:999px;padding:5px 12px;cursor:pointer;color:#3a342e;min-height:32px}
+.f-sunset .photo{background:linear-gradient(160deg,#ffd29a,#f39a6a 55%,#c9655a)}
+.f-teal .photo{background:linear-gradient(160deg,#cfe3dc,#93bdb5 60%,#5f8f8c)}
+.f-rose .photo{background:linear-gradient(160deg,#fbe1df,#efb7b9 55%,#c98a92)}
+.f-sky .photo{background:linear-gradient(170deg,#e4edf5,#b5cbe0 55%,#86a3c0)}
+.f-butter .photo{background:linear-gradient(160deg,#fbf0c8,#f1d78b 55%,#d6a959)}
+.f-mono .photo{background:linear-gradient(160deg,#ecebe8,#c9c6c0 55%,#9e9a93)}
+.empty{grid-column:1/-1;text-align:center;padding:50px 10px;color:var(--soft);font:28px/1.4 Dandi,"Nanum Pen Script"}
+
+.fab{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--frame);color:#1c1916;border:0;border-radius:999px;font:16px "Gowun Dodum";padding:12px 26px 12px 14px;box-shadow:0 12px 30px #000a;cursor:pointer;min-height:54px;z-index:5;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.fab i{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#2b2724 38%,#ff8a3d 40% 52%,#2b2724 54%);flex:none}
+:focus-visible{outline:2px solid var(--date);outline-offset:3px}
+
+.scrim{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:40}
+.scrim.on{display:flex}
+.form{background:#1f1d1b;color:var(--ink);width:min(520px,100%);border-radius:20px 20px 0 0;padding:22px 18px max(22px,env(safe-area-inset-bottom));display:grid;gap:14px;max-height:94vh;overflow:auto}
+@media(min-width:700px){.scrim{align-items:center}.form{border-radius:20px}}
+.form h2{margin:0;font:28px Dandi,"Nanum Pen Script"}
+.form .pol{transform:none;width:min(300px,100%);justify-self:center}
+.form .pol:hover{transform:none}
+.form textarea{position:relative;z-index:1;width:100%;min-height:150px;border:0;background:transparent;resize:none;font:17px/1.55 Dandi,"Nanum Pen Script",cursive;color:var(--photoInk);text-align:center;padding:0}
+.form textarea::placeholder{color:#221d1999}
+.form textarea:focus-visible{outline:none}
+.form .from-in{width:100%;border:0;background:transparent;font:22px Dandi,"Nanum Pen Script",cursive;color:#2b2622;min-height:44px;padding:0}
+.form .from-in::placeholder{color:#a8a197}
+.lbl{font-size:14px;color:var(--soft)}
+.tones{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.tones button{width:40px;height:40px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:0 0 0 1px #ffffff30}
+.tones button[aria-pressed=true]{border-color:var(--ink);transform:scale(1.08)}
+input[type=text].plain{width:100%;font:16px "Gowun Dodum";padding:10px 12px;border:1px solid #ffffff30;border-radius:10px;background:#15141390;color:var(--ink);min-height:44px}
+label{font-size:14px;color:var(--soft)}
+.row{display:flex;gap:10px;justify-content:flex-end}
+.btn{font:16px "Gowun Dodum";border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer;border:1px solid #ffffff40;background:transparent;color:var(--ink)}
+.btn.main{background:var(--frame);color:#1c1916;border-color:var(--frame)}
+.err{color:#ff9d6b;font-size:14px;min-height:1em;margin:0}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--frame);color:#1c1916;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50;white-space:nowrap}
+.toast.on{opacity:1}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.msg{font-size:14px}.from{font-size:15px}}
+@media(prefers-reduced-motion:no-preference){.pol.new{animation:dev 1.2s ease-out}@keyframes dev{from{filter:brightness(1.8) saturate(0) blur(2px);opacity:.4}}}
+@media(prefers-reduced-motion:reduce){.pol{transition:none}}
+</style>
+</head>
+<body>
+<header class="strip" aria-label="받는 사람">
+  <div class="frames">
+    <div class="cell" aria-hidden="true"></div>
+    <div class="cell main"><div id="editTitle"><span class="to">TO.</span><span class="nm empty" id="name">받는 사람</span></div></div>
+    <div class="cell" aria-hidden="true"></div>
+  </div>
+</header>
+<div class="wrap">
+  <p class="sub" id="subtitle" hidden></p>
+  <div class="banner" id="banner" hidden></div>
+  <p class="count" id="count"></p>
+  <main class="grid" id="grid"></main>
+</div>
+<button class="fab" id="fab"><i aria-hidden="true"></i>한 장 남기기</button>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="ftitle">
+  <form class="form" id="form">
+    <h2 id="ftitle">한 장 남기기</h2>
+    <div class="pol" id="pv">
+      <div class="photo"><textarea id="text" maxlength="300" placeholder="여기에 메시지를 적어주세요" required></textarea></div>
+      <div class="cap"><input class="from-in" id="from" maxlength="20" placeholder="보내는 사람 (비워도 돼요)" aria-label="보내는 사람"></div>
+    </div>
+    <div><span class="lbl">필름 색</span><div class="tones" id="tones"></div></div>
+    <p class="err" id="err"></p>
+    <div class="row"><button type="button" class="btn" id="cancel">취소</button><button class="btn main" id="save">붙이기</button></div>
+  </form>
+</div>
+<div class="scrim" id="tscrim" role="dialog" aria-modal="true" aria-labelledby="ttitle">
+  <form class="form" id="tform">
+    <h2 id="ttitle">받는 사람 정하기</h2>
+    <div><label for="tname">이름</label><input type="text" class="plain" id="tname" maxlength="20" placeholder="비워두면 '받는 사람'으로 보여요"></div>
+    <div><label for="tsub">한 줄 소개</label><input type="text" class="plain" id="tsub" maxlength="80"></div>
+    <div class="row"><button type="button" class="btn" id="tcancel">취소</button><button class="btn main">저장</button></div>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+const V="https://www.gstatic.com/firebasejs/10.12.2/";
+import { firebaseConfig } from "./firebase-config.js";
+
+const TONES={sunset:"#f39a6a",teal:"#93bdb5",rose:"#efb7b9",sky:"#b5cbe0",butter:"#f1d78b",mono:"#c9c6c0"};
+const KEYS=Object.keys(TONES);
+const SAMPLE=[
+ {id:"s1",text:"생일 축하해!\n올해도 같이 맛있는 거\n많이 먹으러 다니자",from:"민지",frame:"sunset"},
+ {id:"s2",text:"항상 웃게 해줘서 고마워.\n너 덕분에 이번 학기 버텼다",from:"현우",frame:"teal"},
+ {id:"s3",text:"늘 응원해.\n하고 싶은 거 다 해!",from:"",frame:"rose"},
+ {id:"s4",text:"처음 만났을 때부터 지금까지\n한결같이 다정한 사람.\n앞으로도 잘 부탁해",from:"수빈",frame:"butter"},
+ {id:"s5",text:"우리 다음 여행은\n바다 보러 가자",from:"지호",frame:"sky"}
+];
+const $=id=>document.getElementById(id);
+let doc,collection,onSnapshot,setDoc,deleteDoc,getDoc;
+let fdb=null,myId=null,owner=false,notes=[],editing=null,tone="sunset",live=false,seen=new Set();
+let info={name:"",sub:"",owner:null};
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2200)};
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const toneOf=n=>KEYS.includes(n.frame)?n.frame:KEYS[hash(n.id)%KEYS.length];
+const banner=m=>{const b=$("banner");b.textContent=m;b.hidden=!m};
+
+function card(n,{mine,tools}){
+  const h=hash(n.id);
+  const el=document.createElement("article");
+  el.className=`pol f-${toneOf(n)}`;
+  el.style.setProperty("--r",((h%40)/10-2).toFixed(1)+"deg");
+  const ph=document.createElement("div");ph.className="photo";
+  const m=document.createElement("p");m.className="msg";m.textContent=n.text||"";
+  ph.append(m);
+  const cap=document.createElement("div");cap.className="cap";
+  const f=document.createElement("span");f.className="from"+(n.from?"":" anon");f.textContent=n.from?`from. ${n.from}`:"익명";
+  cap.append(f);el.append(ph,cap);
+  if(tools){
+    const tl=document.createElement("div");tl.className="tools";
+    if(mine){const b=document.createElement("button");b.textContent="고치기";b.onclick=()=>openForm(n);tl.append(b)}
+    const x=document.createElement("button");x.textContent="떼기";x.onclick=()=>remove(n);tl.append(x);el.append(tl)
+  }
+  return el
+}
+function render(){
+  const g=$("grid");g.textContent="";
+  const list=live?notes:SAMPLE;
+  $("count").textContent=live?(list.length?`${String(list.length).padStart(2,"0")} EXPOSURES`:""):"SAMPLE · 미리보기에서는 저장되지 않아요";
+  if(live&&!list.length){const e=document.createElement("div");e.className="empty";e.textContent="아직 한 장도 없어요. 첫 장을 남겨주세요";g.append(e);return}
+  for(const n of list){
+    const mine=live&&n.id===myId;
+    const el=card(n,{mine,tools:mine||(live&&owner)});
+    if(live&&seen.size&&!seen.has(n.id))el.classList.add("new");
+    g.append(el)
+  }
+  if(live){seen.add("_");list.forEach(n=>seen.add(n.id))}
+}
+function paintTones(){
+  $("pv").className="pol f-"+tone;
+  const t=$("tones");t.textContent="";
+  for(const k of KEYS){const b=document.createElement("button");b.type="button";b.style.background=TONES[k];b.setAttribute("aria-label",k);b.setAttribute("aria-pressed",k===tone);b.onclick=()=>{tone=k;paintTones()};t.append(b)}
+}
+function openForm(n){
+  editing=n||null;
+  const mineNote=live?notes.find(x=>x.id===myId):null;
+  if(!n&&mineNote){editing=mineNote;toast("한 사람당 한 장이에요. 내 사진을 고칠게요")}
+  const src=editing;
+  $("text").value=src?src.text:"";$("from").value=src?src.from||"":"";
+  tone=src?toneOf(src):KEYS[Math.floor(Math.random()*KEYS.length)];
+  $("ftitle").textContent=editing?"사진 고치기":"한 장 남기기";$("err").textContent="";
+  paintTones();$("scrim").classList.add("on");setTimeout(()=>$("text").focus(),60)
+}
+const close=()=>$("scrim").classList.remove("on");
+$("fab").onclick=()=>openForm();
+$("cancel").onclick=close;
+for(const id of ["scrim","tscrim"])$(id).addEventListener("click",e=>{if(e.target.id===id)$(id).classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){close();$("tscrim").classList.remove("on")}});
+
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const text=$("text").value.trim(),from=$("from").value.trim();
+  if(!text){$("err").textContent="메시지를 적어주세요";return}
+  if(!live){
+    if(editing)Object.assign(editing,{text,from,frame:tone});else SAMPLE.push({id:"p"+Date.now(),text,from,frame:tone});
+    close();render();toast("미리보기라서 저장은 안 돼요");return}
+  $("save").disabled=true;
+  try{
+    const prev=notes.find(x=>x.id===myId);
+    await setDoc(doc(fdb,"notes",myId),{text,from,frame:tone,at:prev?.at||Date.now(),edited:prev?Date.now():null});
+    close();toast(prev?"고쳤어요":"붙였어요!")
+  }catch(err){console.error(err);$("err").textContent="저장하지 못했어요. 잠시 후 다시 시도해 주세요."}
+  $("save").disabled=false
+});
+const pending=new Set();
+async function remove(n){
+  if(!live)return;
+  if(!pending.has(n.id)){pending.add(n.id);toast("한 번 더 누르면 떼어져요");setTimeout(()=>pending.delete(n.id),3000);return}
+  pending.delete(n.id);
+  try{await deleteDoc(doc(fdb,"notes",n.id));toast("사진을 뗐어요")}catch{toast("떼지 못했어요")}
+}
+
+function setTitle(){
+  const el=$("name");el.textContent=info.name||"받는 사람";el.classList.toggle("empty",!info.name);
+  $("subtitle").textContent=info.sub||"";$("subtitle").hidden=!info.sub;
+  document.title=info.name?`To. ${info.name}`:"롤링페이퍼"
+}
+const openTitle=()=>{if(!$("editTitle").classList.contains("can"))return;$("tname").value=info.name;$("tsub").value=info.sub;$("tscrim").classList.add("on");setTimeout(()=>$("tname").focus(),60)};
+function enableEdit(on){const e=$("editTitle");e.classList.toggle("can",on);if(on){e.tabIndex=0;e.setAttribute("role","button");e.setAttribute("aria-label","받는 사람 이름 바꾸기")}else{e.removeAttribute("tabindex");e.removeAttribute("role");e.removeAttribute("aria-label")}}
+$("editTitle").addEventListener("click",openTitle);
+$("editTitle").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openTitle()}});
+$("tcancel").onclick=()=>$("tscrim").classList.remove("on");
+$("tform").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const name=$("tname").value.trim(),sub=$("tsub").value.trim();
+  if(!live){info={...info,name,sub};setTitle();$("tscrim").classList.remove("on");toast("미리보기라서 저장은 안 돼요");return}
+  try{await setDoc(doc(fdb,"board","info"),{name,sub,owner:info.owner});$("tscrim").classList.remove("on");toast("저장했어요")}catch{toast("저장하지 못했어요")}
+});
+
+render();
+const configured=firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith("여기");
+if(!configured){
+  enableEdit(true);
+  banner("미리보기예요. firebase-config.js에 Firebase 설정을 넣으면 실제로 저장돼요.");
+}else{
+  let initializeApp,getAuth,signInAnonymously,onAuthStateChanged,getFirestore;
+  try{
+    ({initializeApp}=await import(V+"firebase-app.js"));
+    ({getAuth,signInAnonymously,onAuthStateChanged}=await import(V+"firebase-auth.js"));
+    ({getFirestore,doc,collection,onSnapshot,setDoc,deleteDoc,getDoc}=await import(V+"firebase-firestore.js"));
+  }catch(err){console.error(err);banner("연결하지 못했어요. 잠시 후 새로고침해 주세요.");throw err}
+  const app=initializeApp(firebaseConfig);
+  const auth=getAuth(app);fdb=getFirestore(app);
+  const timer=setTimeout(()=>banner("불러오는 중이에요…"),8000);
+  signInAnonymously(auth).catch(err=>{console.error(err);clearTimeout(timer);banner("연결하지 못했어요. 잠시 후 새로고침해 주세요.")});
+  onAuthStateChanged(auth,async u=>{
+    if(!u)return;
+    myId=u.uid;
+    const ref=doc(fdb,"board","info");
+    if(location.hash==="#owner"){
+      try{const snap=await getDoc(ref);if(!snap.exists()){await setDoc(ref,{name:"",sub:"",owner:myId});toast("이 기기가 주인으로 등록됐어요")}}catch(err){console.error(err)}
+    }
+    onSnapshot(ref,s=>{
+      const d=s.exists()?s.data():{};
+      info={name:d.name||"",sub:d.sub||"",owner:d.owner||null};
+      owner=!!info.owner&&info.owner===myId;
+      enableEdit(owner);setTitle();if(live)render()
+    },()=>{});
+    onSnapshot(collection(fdb,"notes"),s=>{
+      clearTimeout(timer);banner("");live=true;
+      notes=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));render()
+    },err=>{console.error(err);clearTimeout(timer);banner("메시지를 불러오지 못했어요. Firestore 규칙을 확인해 주세요.")});
+  });
+}
+</script>
+</body>
+</html>
