@@ -97,6 +97,8 @@ label{font-size:14px;color:var(--soft)}
 @media(max-width:600px){.grid{columns:2;column-gap:14px}.grid>.pol{margin-bottom:22px}}
 @media(prefers-reduced-motion:no-preference){.pol.new{animation:dev 1.2s ease-out}@keyframes dev{from{filter:brightness(1.8) saturate(0) blur(2px);opacity:.4}}}
 @media(prefers-reduced-motion:reduce){.pol{transition:none}}
+body.poster .fab,body.poster .banner,body.poster .count,body.poster .tools,body.poster .owner{display:none!important}
+body.poster .wrap{padding-bottom:48px}
 @page{margin:10mm}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -263,6 +265,8 @@ $("tform").addEventListener("submit",async e=>{
   try{await setDoc(doc(fdb,"board","info"),{name,sub,owner:info.owner});$("tscrim").classList.remove("on");toast("저장했어요")}catch{toast("저장하지 못했어요")}
 });
 
+const posterMode=()=>document.body.classList.toggle("poster",location.hash==="#poster");
+posterMode();addEventListener("hashchange",posterMode);
 render();
 const configured=firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith("여기");
 if(!configured){
