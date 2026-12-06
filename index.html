@@ -149,7 +149,7 @@ const SAMPLE=[
  {id:"s5",text:"우리 다음 여행은\n바다 보러 가자",from:"지호",frame:"sky"}
 ];
 const $=id=>document.getElementById(id);
-let doc,collection,onSnapshot,setDoc,deleteDoc,getDoc;
+let doc,collection,onSnapshot,setDoc,deleteDoc,getDoc,addDoc;
 let fdb=null,myId=null,owner=false,notes=[],editing=null,tone="sunset",live=false,seen=new Set();
 let info={name:"",sub:"",owner:null};
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2200)};
@@ -181,7 +181,7 @@ function render(){
   $("count").textContent=live?(list.length?`${String(list.length).padStart(2,"0")} EXPOSURES`:""):"SAMPLE · 미리보기에서는 저장되지 않아요";
   if(live&&!list.length){const e=document.createElement("div");e.className="empty";e.textContent="아직 한 장도 없어요. 첫 장을 남겨주세요";g.append(e);return}
   for(const n of list){
-    const mine=live&&n.id===myId;
+    const mine=live&&(n.uid||n.id)===myId;
     const el=card(n,{mine,tools:mine||(live&&owner)});
     if(live&&seen.size&&!seen.has(n.id))el.classList.add("new");
     g.append(el)
@@ -195,8 +195,6 @@ function paintTones(){
 }
 function openForm(n){
   editing=n||null;
-  const mineNote=live?notes.find(x=>x.id===myId):null;
-  if(!n&&mineNote){editing=mineNote;toast("한 사람당 한 장이에요. 내 사진을 고칠게요")}
   const src=editing;
   $("text").value=src?src.text:"";$("from").value=src?src.from||"":"";
   tone=src?toneOf(src):KEYS[Math.floor(Math.random()*KEYS.length)];
@@ -218,9 +216,12 @@ $("form").addEventListener("submit",async e=>{
     close();render();toast("미리보기라서 저장은 안 돼요");return}
   $("save").disabled=true;
   try{
-    const prev=notes.find(x=>x.id===myId);
-    await setDoc(doc(fdb,"notes",myId),{text,from,frame:tone,at:prev?.at||Date.now(),edited:prev?Date.now():null});
-    close();toast(prev?"고쳤어요":"붙였어요!")
+    if(editing){
+      await setDoc(doc(fdb,"notes",editing.id),{text,from,frame:tone,uid:myId,at:editing.at||Date.now(),edited:Date.now()});
+    }else{
+      await addDoc(collection(fdb,"notes"),{text,from,frame:tone,uid:myId,at:Date.now(),edited:null});
+    }
+    close();toast(editing?"고쳤어요":"붙였어요!")
   }catch(err){console.error(err);$("err").textContent="저장하지 못했어요. 잠시 후 다시 시도해 주세요."}
   $("save").disabled=false
 });
@@ -259,7 +260,7 @@ if(!configured){
   try{
     ({initializeApp}=await import(V+"firebase-app.js"));
     ({getAuth,signInAnonymously,onAuthStateChanged}=await import(V+"firebase-auth.js"));
-    ({getFirestore,doc,collection,onSnapshot,setDoc,deleteDoc,getDoc}=await import(V+"firebase-firestore.js"));
+    ({getFirestore,doc,collection,onSnapshot,setDoc,deleteDoc,getDoc,addDoc}=await import(V+"firebase-firestore.js"));
   }catch(err){console.error(err);banner("연결하지 못했어요. 잠시 후 새로고침해 주세요.");throw err}
   const app=initializeApp(firebaseConfig);
   const auth=getAuth(app);fdb=getFirestore(app);
