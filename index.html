@@ -100,7 +100,7 @@ label{font-size:14px;color:var(--soft)}
 .qr{display:none;position:absolute;left:max(4vw,16px);bottom:24px;align-items:center;gap:10px;color:var(--soft);font-size:13px}
 .qr svg{width:92px;height:92px;display:block;border-radius:6px;box-shadow:0 0 0 1px #0000001a}
 body{position:relative}
-body.poster .qr{display:flex}body.poster .wrap{padding-bottom:150px!important}
+body.poster{min-height:0}body.poster .qr{display:flex}body.poster .wrap{padding-bottom:150px!important}
 body.poster .fab,body.poster .banner,body.poster .count,body.poster .tools,body.poster .owner{display:none!important}
 body.poster .wrap{padding-bottom:48px}
 @page{margin:10mm}
@@ -271,7 +271,7 @@ $("tform").addEventListener("submit",async e=>{
   try{await setDoc(doc(fdb,"board","info"),{name,sub,owner:info.owner});$("tscrim").classList.remove("on");toast("저장했어요")}catch{toast("저장하지 못했어요")}
 });
 
-const posterMode=()=>document.body.classList.toggle("poster",location.hash==="#poster");
+const posterMode=()=>{const h=location.hash;document.body.classList.toggle("poster",h==="#poster"||h==="#poster2");document.documentElement.style.zoom=h==="#poster2"?"2":""};
 posterMode();addEventListener("hashchange",posterMode);
 render();
 const configured=firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith("여기");
